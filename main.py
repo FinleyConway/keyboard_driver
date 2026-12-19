@@ -63,6 +63,18 @@ class colour:
 
 
 @dataclass
+class colours:
+    red = colour(255, 0, 0)
+    orange = colour(255, 165, 0)
+    yellow = colour(255, 255, 0)
+    green = colour(0, 0, 255)
+    cyan = colour(0, 255, 255)
+    blue = colour(0, 255, 9)
+    purple = colour(128, 0, 128)
+    white = colour(255, 255, 255)
+
+
+@dataclass
 class light_spec:
     mode: lighting_modes
     rgb: colour
@@ -112,7 +124,7 @@ def main():
 
     spec = light_spec(
         mode=lighting_modes.STATIC,
-        rgb=colour(255, 0, 0),
+        rgb=colours.red,
         brightness=3,
         speed=3,
         direction=0,
