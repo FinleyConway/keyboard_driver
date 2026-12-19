@@ -2,7 +2,7 @@ import time
 
 import hid
 
-from utils import utils
+#from utils import utils
 
 VENDOR_ID = 0x0C45
 PRODUCT_ID = 0x800A
@@ -51,25 +51,25 @@ class device_commication:
         self.send(packet)
         self._device.get_feature_report(0, 65)
 
-    def live_begin(self):
-        self._live(utils.packet(0x04, 0x18))
-        self._live(utils.packet(0x04, 0x28, 1))
-        self._live(utils.time_page())
-        self._live(utils.packet(0x04, 0x02))
-        time.sleep(0.2)
+    # def live_begin(self):
+    #     self._live(utils.packet(0x04, 0x18))
+    #     self._live(utils.packet(0x04, 0x28, 1))
+    #     self._live(utils.time_page())
+    #     self._live(utils.packet(0x04, 0x02))
+    #     time.sleep(0.2)
 
     def close(self):
         self._device.close()
 
-    def _live(self, packet, delay=0):
-        self.send(packet, delay=delay)
-
-        time.sleep(0.007)
-
-        try:
-            self._device.get_feature_report(0, 65)
-        except hid.HIDException:
-            pass
+#     def _live(self, packet, delay=0):
+#         self.send(packet, delay=delay)
+# 
+#         time.sleep(0.007)
+# 
+#         try:
+#             self._device.get_feature_report(0, 65)
+#         except hid.HIDException:
+#             pass
 
     def _find_device(self, page, usage=None):
         """Find the hidraw path for a usage page (paths change between replugs)."""
