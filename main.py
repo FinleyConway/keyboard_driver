@@ -1,9 +1,6 @@
 import time
 from dataclasses import dataclass
-from datetime import datetime
 from enum import Enum
-
-import hid
 
 from device import device_commication
 from utils import utils
@@ -22,6 +19,7 @@ https://github.com/VitalyArt/Aula-F75-Max-Driver/blob/325d3815eefb509eb9c33cd186
 https://github.com/VitalyArt/Aula-F75-Max-Driver/blob/325d3815eefb509eb9c33cd186b61210217b3d6d/Sources/AulaLinuxHID/LinuxHIDBackend.swift#L74
 https://github.com/VitalyArt/Aula-F75-Max-Driver/blob/325d3815eefb509eb9c33cd186b61210217b3d6d/Sources/AulaCore/AulaCore.swift
 """
+
 
 class lighting_modes(Enum):
     LED_OFF = 0
@@ -45,6 +43,15 @@ class lighting_modes(Enum):
     TILT = 18
     SHUTTLE = 19
 
+
+# red
+# orange
+# yellow
+# green
+# cyan
+# blue
+# purple
+# white
 @dataclass
 class colour:
     r: int
@@ -54,14 +61,16 @@ class colour:
     def to_bytes(self):
         return bytes((self.r, self.g, self.b))
 
+
 @dataclass
 class light_spec:
     mode: lighting_modes
     rgb: colour
-    brightness: int
-    speed: int
-    direction: int
+    brightness: int  # 1-5
+    speed: int  # 1-5
+    direction: int  # 0-3
     colourful: bool
+
 
 class lighting_control:
     def __init__(self, device):
@@ -73,7 +82,7 @@ class lighting_control:
         # set mode
         block[0] = spec.mode.value
 
-        if (spec.mode != lighting_modes.LED_OFF):
+        if spec.mode != lighting_modes.LED_OFF:
             # set rgb values
             block[1:4] = spec.rgb.to_bytes()
 
@@ -107,13 +116,14 @@ def main():
         brightness=3,
         speed=3,
         direction=0,
-        colourful=False
+        colourful=False,
     )
 
     try:
         light_control.set_lighting(spec)
     finally:
         keyboard.close()
+
 
 if __name__ == "__main__":
     main()
