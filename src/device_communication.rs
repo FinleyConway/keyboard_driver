@@ -1,40 +1,34 @@
+use crate::comm_error::CommError;
 use crate::driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
-use hidapi::{HidApi, HidDevice, HidError};
-
+use crate::packet::Packet;
+use hidapi::{HidApi, HidDevice};
 use std::thread;
 use std::time::Duration;
-
-use crate::packet::Packet;
 
 pub struct DeviceCommunication {
     device: HidDevice,
 }
 
 impl DeviceCommunication {
-    pub fn new() -> Option<Self> {
-        let api = match HidApi::new() {
-            Ok(api) => api,
-            Err(e) => {
-                eprintln!("Error: {e}");
-                return None;
-            }
-        };
-
+    pub fn new() -> Result<Self, CommError> {
+        let api = HidApi::new()?;
         let device = Self::try_open_device(&api)?;
-
-        return Some(Self { device });
+    
+        return Ok(Self { device });
     }
 
-    pub fn send_packet(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), HidError> {
+    pub fn send_packet(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
         thread::sleep(delay.unwrap_or(Duration::from_millis(35)));
 
         let mut report = [0u8; COMMAND_LENGTH + 1];
         report[1..].copy_from_slice(packet.data());
 
-        self.device.send_feature_report(&report)
+        self.device.send_feature_report(&report)?;
+
+        return Ok(());
     }
 
-    pub fn confirm_packet(&self, packet: &Packet) -> Result<(), HidError> {
+    pub fn confirm_packet(&self, packet: &Packet) -> Result<(), CommError> {
         self.send_packet(packet, None)?;
 
         const RETRIES: usize = 6;
@@ -50,9 +44,7 @@ impl DeviceCommunication {
             }
         }
 
-        // no acknowledge
-        // TODO: Want a better error return type?
-        return Err(HidError::HidApiErrorEmpty);
+        return Err(CommError::NoAck);
     }
 
     fn is_ack(&self, report: &[u8], packet: &Packet) -> bool {
@@ -66,19 +58,16 @@ impl DeviceCommunication {
         matches!(report, [a, b, _, 1, ..] if *a == p[0] && *b == p[1])
     }
 
-    fn try_open_device(api: &HidApi) -> Option<HidDevice> {
-        let info = api.device_list().find(|d| {
-            d.vendor_id() == VENDOR_ID
-                && d.product_id() == PRODUCT_ID
-                && d.usage_page() == WIRED_COMMAND_USAGE_PAGE
-        })?;
+    fn try_open_device(api: &HidApi) -> Result<HidDevice, CommError> {
+        let info = api
+            .device_list()
+            .find(|d| {
+                d.vendor_id() == VENDOR_ID
+                    && d.product_id() == PRODUCT_ID
+                    && d.usage_page() == WIRED_COMMAND_USAGE_PAGE
+            })
+            .ok_or(CommError::DeviceNotFound)?;
 
-        return match info.open_device(api) {
-            Ok(dev) => Some(dev),
-            Err(e) => {
-                eprintln!("Failed to open device: {e}");
-                None
-            }
-        };
+        return Ok(info.open_device(api)?);
     }
 }

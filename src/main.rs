@@ -1,10 +1,11 @@
+mod comm_error;
 mod device_communication;
 mod driver_constants;
 mod packet;
 mod rgb;
 
+use comm_error::CommError;
 use device_communication::DeviceCommunication;
-use hidapi::{HidApi, HidDevice, HidError};
 use packet::Packet;
 use rgb::Rgb;
 use std::thread;
@@ -44,7 +45,7 @@ struct LightSpec {
     colourful: bool,
 }
 
-fn set_lighting(device: &DeviceCommunication, spec: &LightSpec) -> Result<(), HidError> {
+fn set_lighting(device: &DeviceCommunication, spec: &LightSpec) -> Result<(), CommError> {
     let mut packet = Packet::new();
 
     // set mode
@@ -77,8 +78,14 @@ fn set_lighting(device: &DeviceCommunication, spec: &LightSpec) -> Result<(), Hi
     return Ok(());
 }
 
-fn main() {
-    let keyboard = DeviceCommunication::new().unwrap();
+fn main() -> Result<(), CommError> {
+    let keyboard = match DeviceCommunication::new() {
+        Ok(comms) => comms,
+        Err(e) => {
+            eprintln!("Failed to connect to keyboard: {e}");
+            std::process::exit(1);
+        }
+    };
 
     let spec = LightSpec {
         mode: LightingMode::Glittering,
@@ -89,5 +96,7 @@ fn main() {
         colourful: false,
     };
 
-    set_lighting(&keyboard, &spec).unwrap();
+    set_lighting(&keyboard, &spec)?;
+
+    return Ok(());
 }
