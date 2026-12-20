@@ -88,7 +88,7 @@ class lighting_control:
     def __init__(self, device):
         self._device: device_commication = device
 
-    def set_lighting(self, spec: light_spec):
+    def set_global(self, spec: light_spec):
         block = bytearray(COMMAND_LENGTH)
 
         # set mode
@@ -117,6 +117,9 @@ class lighting_control:
         self._device.confirm(utils.packet(0x04, 0x02))
         self._device.send(utils.packet(0x04, 0xF0))
 
+    def set_key(self):
+        ...
+
 
 def main():
     keyboard = device_commication()
@@ -132,7 +135,7 @@ def main():
     )
 
     try:
-        light_control.set_lighting(spec)
+        light_control.set_global(spec)
     finally:
         keyboard.close()
 
