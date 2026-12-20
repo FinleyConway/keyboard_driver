@@ -13,13 +13,13 @@ impl DeviceCommunication {
     pub fn new() -> Result<Self, CommError> {
         let api = HidApi::new()?;
         let device = Self::try_open_device(&api)?;
-    
+
         return Ok(Self { device });
     }
 
     pub fn send_packet(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
         // source reference doesnt state why these sleep durations
-        // assuming to give usb transfer/firmware processing some time 
+        // assuming to give usb transfer/firmware processing some time
         thread::sleep(delay.unwrap_or(Duration::from_millis(35)));
 
         let mut report = [0u8; COMMAND_LENGTH + 1];
@@ -37,7 +37,7 @@ impl DeviceCommunication {
 
         for _ in 0..RETRIES {
             // source reference doesnt state why these sleep durations
-            // assuming to give usb transfer/firmware processing some time 
+            // assuming to give usb transfer/firmware processing some time
             thread::sleep(Duration::from_millis(50));
 
             let mut report = [0u8; COMMAND_LENGTH + 1];
@@ -57,19 +57,29 @@ impl DeviceCommunication {
         // drain status reply
         let mut buf = [0u8; COMMAND_LENGTH + 1];
         self.device.get_feature_report(&mut buf)?;
-    
+
         return Ok(());
     }
-    
-    fn is_ack(&self, report: &[u8], packet: &Packet) -> bool {
-        // if the first byte is 0, ignore it so report[0] is the first byte
-        let report = match report {
-            [0, rest @ ..] => rest,
-            _ => report,
-        };
-        let p = packet.data();
 
-        matches!(report, [a, b, _, 1, ..] if *a == p[0] && *b == p[1])
+    fn is_ack(&self, report: &[u8], packet: &Packet) -> bool {
+        // if the first byte is 0, skip it so report[0] is the first data byte
+        let report = if report.first() == Some(&0) {
+            &report[1..]
+        } else {
+            report
+        };
+
+        let sent = packet.data();
+
+        // the reply must be at least 4 bytes long
+        if report.len() < 4 {
+            return false;
+        }
+
+        let has_echoed = report[0] == sent[0] && report[1] == sent[1];
+        let has_accepted = report[3] == 1;
+
+        return has_echoed && has_accepted;
     }
 
     fn try_open_device(api: &HidApi) -> Result<HidDevice, CommError> {
