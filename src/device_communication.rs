@@ -18,6 +18,8 @@ impl DeviceCommunication {
     }
 
     pub fn send_packet(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
+        // source reference doesnt state why these sleep durations
+        // assuming to give usb transfer/firmware processing some time 
         thread::sleep(delay.unwrap_or(Duration::from_millis(35)));
 
         let mut report = [0u8; COMMAND_LENGTH + 1];
@@ -34,6 +36,8 @@ impl DeviceCommunication {
         const RETRIES: usize = 6;
 
         for _ in 0..RETRIES {
+            // source reference doesnt state why these sleep durations
+            // assuming to give usb transfer/firmware processing some time 
             thread::sleep(Duration::from_millis(50));
 
             let mut report = [0u8; COMMAND_LENGTH + 1];

@@ -70,6 +70,9 @@ fn set_lighting(device: &DeviceCommunication, spec: &LightSpec) -> Result<(), Co
     device.confirm_packet(&Packet::new_with(0x13, Some(1)))?;
 
     device.send_packet(&packet, None)?;
+
+    // source reference doesnt state why these sleep durations
+    // assuming to give usb transfer/firmware processing some time 
     thread::sleep(Duration::from_millis(40));
 
     device.confirm_packet(&Packet::new_with(0x02, None))?;
