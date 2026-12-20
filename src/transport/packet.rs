@@ -1,4 +1,4 @@
-use crate::driver_constants::COMMAND_LENGTH;
+use super::driver_constants::COMMAND_LENGTH;
 use std::ops::Range;
 
 pub struct Packet {

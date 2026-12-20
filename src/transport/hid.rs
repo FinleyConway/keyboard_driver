@@ -1,16 +1,16 @@
-use crate::comm_error::CommError;
-use crate::driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
-use crate::packet::Packet;
+use super::comm_error::CommError;
+use super::driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
+use super::packet::Packet;
 use hidapi::{HidApi, HidDevice};
 use std::thread;
 use std::time::Duration;
 
-pub struct DeviceCommunication {
+pub struct HidTransport {
     device: HidDevice,
 }
 
-impl DeviceCommunication {
-    pub fn new() -> Result<Self, CommError> {
+impl HidTransport {
+    pub fn open() -> Result<Self, CommError> {
         let api = HidApi::new()?;
         let device = Self::try_open_device(&api)?;
 
