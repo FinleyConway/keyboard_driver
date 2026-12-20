@@ -1,88 +1,14 @@
-use std::ops::Range;
+mod device_communication;
+mod driver_constants;
+mod packet;
+mod rgb;
+
+use device_communication::DeviceCommunication;
+use hidapi::{HidApi, HidDevice, HidError};
+use packet::Packet;
+use rgb::Rgb;
 use std::thread;
 use std::time::Duration;
-
-use hidapi::{HidApi, HidDevice, HidError};
-
-mod driver_constants;
-use driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
-
-struct DeviceCommunication {
-    device: HidDevice,
-}
-
-impl DeviceCommunication {
-    fn new() -> Option<Self> {
-        let api = match HidApi::new() {
-            Ok(api) => api,
-            Err(e) => {
-                eprintln!("Error: {e}");
-                return None;
-            }
-        };
-
-        let device = Self::try_open_device(&api)?;
-
-        return Some(Self { device });
-    }
-
-    fn send_packet(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), HidError> {
-        thread::sleep(delay.unwrap_or(Duration::from_millis(35)));
-
-        let mut report = [0u8; COMMAND_LENGTH + 1];
-        report[1..].copy_from_slice(packet.data());
-
-        self.device.send_feature_report(&report)
-    }
-
-    fn confirm_packet(&self, packet: &Packet) -> Result<(), HidError> {
-        self.send_packet(packet, None)?;
-
-        const RETRIES: usize = 6;
-
-        for _ in 0..RETRIES {
-            thread::sleep(Duration::from_millis(50));
-
-            let mut report = [0u8; COMMAND_LENGTH + 1];
-            let n = self.device.get_feature_report(&mut report)?;
-
-            if self.is_ack(&report[..n], packet) {
-                return Ok(());
-            }
-        }
-
-        // no acknowledge
-        // TODO: Want a better error return type?
-        return Err(HidError::HidApiErrorEmpty);
-    }
-
-    fn is_ack(&self, report: &[u8], packet: &Packet) -> bool {
-        // if the first byte is 0, ignore it so report[0] is the first byte
-        let report = match report {
-            [0, rest @ ..] => rest,
-            _ => report,
-        };
-        let p = packet.data();
-
-        matches!(report, [a, b, _, 1, ..] if *a == p[0] && *b == p[1])
-    }
-
-    fn try_open_device(api: &HidApi) -> Option<HidDevice> {
-        let info = api.device_list().find(|d| {
-            d.vendor_id() == VENDOR_ID
-                && d.product_id() == PRODUCT_ID
-                && d.usage_page() == WIRED_COMMAND_USAGE_PAGE
-        })?;
-
-        return match info.open_device(api) {
-            Ok(dev) => Some(dev),
-            Err(e) => {
-                eprintln!("Failed to open device: {e}");
-                None
-            }
-        };
-    }
-}
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -109,47 +35,6 @@ pub enum LightingMode {
     Shuttle,
 }
 
-struct Rgb {
-    r: u8,
-    g: u8,
-    b: u8,
-}
-
-impl Rgb {
-    const RED: Rgb = Rgb { r: 255, g: 0, b: 0 };
-    const ORANGE: Rgb = Rgb {
-        r: 255,
-        g: 165,
-        b: 0,
-    };
-    const YELLOW: Rgb = Rgb {
-        r: 255,
-        g: 255,
-        b: 0,
-    };
-    const GREEN: Rgb = Rgb { r: 0, g: 255, b: 0 };
-    const CYAN: Rgb = Rgb {
-        r: 0,
-        g: 255,
-        b: 255,
-    };
-    const BLUE: Rgb = Rgb { r: 0, g: 0, b: 255 };
-    const PURPLE: Rgb = Rgb {
-        r: 128,
-        g: 0,
-        b: 128,
-    };
-    const WHITE: Rgb = Rgb {
-        r: 255,
-        g: 255,
-        b: 255,
-    };
-
-    fn to_bytes(&self) -> [u8; 3] {
-        return [self.r, self.g, self.b];
-    }
-}
-
 struct LightSpec {
     mode: LightingMode,
     rgb: Rgb,
@@ -157,48 +42,6 @@ struct LightSpec {
     speed: u8,
     direction: u8,
     colourful: bool,
-}
-
-struct Packet {
-    data: [u8; COMMAND_LENGTH],
-}
-
-impl Packet {
-    fn new() -> Self {
-        return Self {
-            data: [0; COMMAND_LENGTH],
-        };
-    }
-
-    fn new_with(opcode: u8, page_count: Option<u8>) -> Self {
-        let mut packet = Self {
-            data: [0; COMMAND_LENGTH],
-        };
-
-        packet.write_byte(0, 0x04);
-        packet.write_byte(1, opcode);
-        packet.write_byte(8, page_count.unwrap_or(0));
-
-        return packet;
-    }
-
-    fn data(&self) -> &[u8; COMMAND_LENGTH] {
-        return &self.data;
-    }
-
-    fn write_byte(&mut self, index: usize, byte: u8) {
-        self.data[index] = byte;
-    }
-
-    fn write_bytes(&mut self, range: Range<usize>, bytes: &[u8]) {
-        self.data[range].copy_from_slice(bytes);
-    }
-
-    fn write_end(&mut self, index: usize) {
-        const END_BYTES: [u8; 2] = [0xAA, 0x55];
-
-        self.write_bytes(index..index + END_BYTES.len(), &END_BYTES);
-    }
 }
 
 fn set_lighting(device: &DeviceCommunication, spec: &LightSpec) -> Result<(), HidError> {
