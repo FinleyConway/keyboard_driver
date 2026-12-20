@@ -51,6 +51,16 @@ impl DeviceCommunication {
         return Err(CommError::NoAck);
     }
 
+    pub fn exchange_packet(&self, packet: &Packet) -> Result<(), CommError> {
+        self.send_packet(packet, None)?;
+
+        // drain status reply
+        let mut buf = [0u8; COMMAND_LENGTH + 1];
+        self.device.get_feature_report(&mut buf)?;
+    
+        return Ok(());
+    }
+    
     fn is_ack(&self, report: &[u8], packet: &Packet) -> bool {
         // if the first byte is 0, ignore it so report[0] is the first byte
         let report = match report {
