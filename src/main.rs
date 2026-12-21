@@ -41,7 +41,11 @@ struct LightSpec {
     colourful: bool,
 }
 
-use std::{env, fs, io, path::PathBuf};
+use notify::{Event, EventKind, RecursiveMode, Watcher};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::time::Duration;
+use std::{env, ffi::OsStr, fs, io};
 
 fn get_config_directory() -> io::Result<PathBuf> {
     return env::var_os("XDG_CONFIG_HOME")
@@ -92,11 +96,66 @@ fn get_kde_accent_color() -> io::Result<Rgb> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Failed to parse color"));
 }
 
-fn main() -> Result<(), CommError> {
-    let rgb = get_kde_accent_color().unwrap();
+fn watch_kde_config() -> notify::Result<()> {
+    let directory = "/var/home/finley/.config/";
 
-    println!("{rgb:#?}");
-    
+    let (tx, rx) = mpsc::channel::<notify::Result<Event>>();
+    let mut watcher = notify::recommended_watcher(tx)?;
+    watcher.watch(&Path::new(&directory), RecursiveMode::NonRecursive)?;
+
+    let mut applied = false;
+
+    let keyboard = Keyboard::connect().unwrap();
+
+    for res in &rx {
+        let event = match res {
+            Ok(event) => event,
+            Err(e) => {
+                eprintln!("Watch error: {e}");
+                continue;
+            }
+        };
+
+        if event.kind.is_access() {
+            continue;
+        }
+
+        let changed = matches!(event.kind, EventKind::Modify(_))
+            && event.paths.iter().any(|p| p.ends_with("kdeglobals"));
+
+        let removed = matches!(event.kind, EventKind::Remove(_))
+            && event.paths.iter().any(|p| p.ends_with("kdeglobals.lock"));
+
+        if changed && !applied {
+            let rgb = get_kde_accent_color().unwrap();
+
+            let spec = LightSpec {
+                mode: LightingMode::Glittering,
+                rgb: rgb,
+                brightness: 3,
+                speed: 3,
+                direction: 0,
+                colourful: false,
+            };
+
+            keyboard.set_lighting(&spec).unwrap();
+
+            println!("Applied");
+
+            applied = true;
+        }
+
+        if removed {
+            applied = false;
+        }
+    }
+
+    return Ok(());
+}
+
+fn main() -> Result<(), CommError> {
+    watch_kde_config().unwrap();
+
     //     let keyboard = Keyboard::connect()?;
     //
     //     let spec = LightSpec {
@@ -109,6 +168,8 @@ fn main() -> Result<(), CommError> {
     //     };
     //
     //     keyboard.set_lighting(&spec)?;
+
+    println!("done");
 
     return Ok(());
 }
