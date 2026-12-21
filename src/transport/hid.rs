@@ -4,6 +4,12 @@ use super::packet::Packet;
 use hidapi::{HidApi, HidDevice};
 use std::thread;
 use std::time::Duration;
+//
+// fn time_page() -> Packet {
+//     let mut packet = Packet::new();
+//
+//     packet.write_bytes(1..2, &[0x01, 0x5A]);
+// }
 
 pub struct HidTransport {
     device: HidDevice,
@@ -55,8 +61,33 @@ impl HidTransport {
         self.send_packet(packet, None)?;
 
         // drain status reply
-        let mut buf = [0u8; COMMAND_LENGTH + 1];
-        self.device.get_feature_report(&mut buf)?;
+        let mut report = [0u8; COMMAND_LENGTH + 1];
+        self.device.get_feature_report(&mut report)?;
+
+        return Ok(());
+    }
+
+    pub fn live_begin(&self) -> Result<(), CommError> {
+        self.live(&Packet::new_with(0x18, None), None)?;
+        self.live(&Packet::new_with(0x02, None), None)?;
+
+        // source reference doesnt state why these sleep durations
+        // assuming to give usb transfer/firmware processing some time
+        thread::sleep(Duration::from_millis(20));
+
+        return Ok(());
+    }
+
+    pub fn live(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
+        self.send_packet(packet, delay)?;
+
+        // source reference doesnt state why these sleep durations
+        // assuming to give usb transfer/firmware processing some time
+        thread::sleep(Duration::from_millis(7));
+
+        // drain status reply
+        let mut report = [0u8; COMMAND_LENGTH + 1];
+        self.device.get_feature_report(&mut report)?;
 
         return Ok(());
     }
