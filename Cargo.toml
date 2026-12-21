@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 hidapi = "2.6.7"
+notify = "9.0.1"
 thiserror = "2.0.21"
