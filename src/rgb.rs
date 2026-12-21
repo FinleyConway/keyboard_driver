@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub struct Rgb {
     r: u8,
     g: u8,
@@ -34,6 +35,10 @@ impl Rgb {
         g: 255,
         b: 255,
     };
+
+    pub fn new(r: u8, g: u8, b: u8) -> Self {
+        return Self { r, g, b };
+    }
 
     pub fn to_bytes(&self) -> [u8; 3] {
         return [self.r, self.g, self.b];
