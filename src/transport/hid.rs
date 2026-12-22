@@ -8,13 +8,6 @@ use std::collections::HashMap;
 use std::thread;
 use std::time::Duration;
 
-//
-// fn time_page() -> Packet {
-//     let mut packet = Packet::new();
-//
-//     packet.write_bytes(1..2, &[0x01, 0x5A]);
-// }
-
 pub struct HidTransport {
     device: HidDevice,
 }
@@ -60,16 +53,6 @@ impl HidTransport {
 
         return Err(CommError::NoAck);
     }
-
-    //     pub fn exchange_packet(&self, packet: &Packet) -> Result<(), CommError> {
-    //         self.send_packet(packet, None)?;
-    //
-    //         // drain status reply
-    //         let mut report = [0u8; COMMAND_LENGTH + 1];
-    //         self.device.get_feature_report(&mut report)?;
-    //
-    //         return Ok(());
-    //     }
 
     pub fn live_begin(&self) -> Result<(), CommError> {
         self.live(&Packet::new_with(0x18, None), None)?;
