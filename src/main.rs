@@ -76,37 +76,34 @@ fn accent_sync() -> Result<(), Box<dyn std::error::Error>> {
 fn animate(kb: &Keyboard) -> Result<(), CommError> {
     kb.live_begin()?;
 
-//     // 1) Light a single key: look up its LED index, put it in the map
-//     let esc = kb.layout().get_key("Esc").expect("Esc key").led();
-//     let mut one_key = HashMap::new();
-// 
-//     one_key.insert(esc, Rgb::RED);
-// 
-//     for _ in 0..100 {
-//         kb.live_frame(&one_key)?;
-//     }
-// 
-//     // 2) Rainbow sweep for 10 seconds, left to right
-    let start = std::time::Instant::now();
+    let layout = kb.layout();
 
-    loop {
-        let t = start.elapsed().as_secs_f32();
-        let mut colors = HashMap::new();
+    let mut keys = HashMap::new();
 
-        for key in kb.layout().iter() {
-            let hue = kb.layout().norm_x(key) + t / 2.0; // from_hsv wraps the hue
-            colors.insert(key.led(), Rgb::from_hsv(hue, 1.0, 1.0));
-        }
+    keys.insert(layout.get_key("1").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("Q").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("A").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("Z").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("S").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("3").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("E").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("D").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("C").unwrap().led(), Rgb::WHITE);
 
-        kb.live_frame(&colors)?;
+    keys.insert(layout.get_key("5").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("T").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("G").unwrap().led(), Rgb::WHITE);
+    keys.insert(layout.get_key("B").unwrap().led(), Rgb::WHITE);
+
+    for _ in 0..1000 {
+        kb.live_frame(&keys)?;
     }
+
+    return Ok(());
 }
 
 fn main() -> Result<(), CommError> {
     let kb = Keyboard::connect()?;
-
-    // Run the animation, but always restore your lighting afterwards,
-    // even if a frame failed halfway (restore is one saved write).
     let result = animate(&kb);
 
     kb.set_lighting(&LightSpec {
@@ -118,5 +115,5 @@ fn main() -> Result<(), CommError> {
         direction: 0,
     })?;
 
-    result
+    return result;
 }
