@@ -1,16 +1,11 @@
-mod accent_provider;
-mod frame_provider;
 mod keyboard;
 mod rgb;
 mod transport;
 
-use accent_provider::AccentProvider;
-use keyboard::{Frame, Keyboard, Tick};
+use keyboard::{AccentProvider, CachedFrame, Frame, FrameProvider, Keyboard};
 use rgb::Rgb;
-use std::ops::ControlFlow::{Break, Continue};
+use std::ops::ControlFlow::Continue;
 use transport::CommError;
-
-use crate::frame_provider::CachedFrame;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,6 +41,7 @@ struct LightSpec {
     colourful: bool,
 }
 
+#[allow(unused)]
 fn accent_sync() -> Result<(), Box<dyn std::error::Error>> {
     let keyboard = Keyboard::connect()?;
     let accent = AccentProvider;
@@ -88,7 +84,7 @@ fn animate(kb: &Keyboard, frames: &[CachedFrame]) -> Result<(), CommError> {
 
     let mut current_frame_idx = 0;
 
-    kb.live_lighting(&restore, |frame: &mut Frame, tick: Tick| {
+    kb.live_lighting(&restore, |frame: &mut Frame, _| {
         if current_frame_idx >= frames.len() {
             current_frame_idx = 0;
         }
@@ -100,19 +96,18 @@ fn animate(kb: &Keyboard, frames: &[CachedFrame]) -> Result<(), CommError> {
         }
 
         current_frame_idx += 1;
-        
+
         return Continue(());
     })?;
 
     return Ok(());
 }
 
-fn main() -> Result<(), CommError> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let kb = Keyboard::connect()?;
-    let frames = frame_provider::read_image(
-        &kb,
-        "/var/home/finley/Desktop/pacman_keyboard_animation.png",
-    );
+    let frames = FrameProvider::read_image(&kb, "/var/home/finley/Desktop/mushroom.png")?;
 
-    return animate(&kb, &frames);
+    animate(&kb, &frames)?;
+
+    return Ok(());
 }

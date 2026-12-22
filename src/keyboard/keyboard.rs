@@ -1,6 +1,5 @@
 use super::layout::Layout;
 use super::live::{Frame, RestoreOnDrop, Tick};
-use crate::keyboard::layout;
 use crate::transport::{CommError, HidTransport, Packet};
 use crate::{LightSpec, LightingMode};
 use std::ops::ControlFlow;
@@ -23,7 +22,7 @@ impl Keyboard {
     pub fn layout(&self) -> &Layout {
         return &self.layout;
     }
-    
+
     pub fn set_lighting(&self, spec: &LightSpec) -> Result<(), CommError> {
         let mut packet = Packet::new();
 

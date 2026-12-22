@@ -1,7 +1,7 @@
 use crate::keyboard::{Key, layout::Layout};
 use crate::rgb::Rgb;
 
-const LED_COUNT: usize = 128;
+pub const LED_COUNT: usize = 128;
 
 pub struct Frame<'a> {
     layout: &'a Layout,
@@ -50,7 +50,7 @@ impl<'a> Frame<'a> {
 
         return self;
     }
-    
+
     pub fn fill(&mut self, rgb: Rgb) -> &mut Self {
         self.colors = [rgb; LED_COUNT];
 
