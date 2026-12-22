@@ -42,6 +42,15 @@ impl<'a> Frame<'a> {
         return self.set_led(key.led_index(), rgb);
     }
 
+    pub fn set_led(&mut self, led: u8, rgb: Rgb) -> &mut Self {
+        // probably want to return a result
+        assert!((led as usize) < LED_COUNT, "LED index {led} out of range");
+
+        self.colors[led as usize] = rgb;
+
+        return self;
+    }
+    
     pub fn fill(&mut self, rgb: Rgb) -> &mut Self {
         self.colors = [rgb; LED_COUNT];
 
@@ -61,14 +70,5 @@ impl<'a> Frame<'a> {
         }
 
         return data;
-    }
-
-    fn set_led(&mut self, led: u8, rgb: Rgb) -> &mut Self {
-        // probably want to return a result
-        assert!((led as usize) < LED_COUNT, "LED index {led} out of range");
-
-        self.colors[led as usize] = rgb;
-
-        return self;
     }
 }

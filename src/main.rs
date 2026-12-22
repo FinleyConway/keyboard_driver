@@ -1,13 +1,16 @@
 mod accent_provider;
+mod frame_provider;
 mod keyboard;
 mod rgb;
 mod transport;
 
 use accent_provider::AccentProvider;
-use keyboard::Keyboard;
+use keyboard::{Frame, Keyboard, Tick};
 use rgb::Rgb;
 use std::ops::ControlFlow::{Break, Continue};
 use transport::CommError;
+
+use crate::frame_provider::CachedFrame;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -73,7 +76,7 @@ fn accent_sync() -> Result<(), Box<dyn std::error::Error>> {
     return Ok(());
 }
 
-fn animate(kb: &Keyboard) -> Result<(), CommError> {
+fn animate(kb: &Keyboard, frames: &[CachedFrame]) -> Result<(), CommError> {
     let restore = &LightSpec {
         mode: LightingMode::Static,
         rgb: Rgb::new(255, 0, 0),
@@ -83,15 +86,22 @@ fn animate(kb: &Keyboard) -> Result<(), CommError> {
         direction: 0,
     };
 
-    kb.live_lighting(&restore, |frame, tick| {
-        if tick.index == 0 {
-            frame.set_at(0, 0, Rgb::RED);
+    let mut current_frame_idx = 0;
+
+    kb.live_lighting(&restore, |frame: &mut Frame, tick: Tick| {
+        if current_frame_idx >= frames.len() {
+            current_frame_idx = 0;
         }
-        if tick.index >= 100 {
-            Break(())
-        } else {
-            Continue(())
+
+        let current_frame = &frames[current_frame_idx].keys;
+
+        for (i, rgb) in current_frame.iter().enumerate() {
+            frame.set_led(i as u8, *rgb);
         }
+
+        current_frame_idx += 1;
+        
+        return Continue(());
     })?;
 
     return Ok(());
@@ -99,6 +109,10 @@ fn animate(kb: &Keyboard) -> Result<(), CommError> {
 
 fn main() -> Result<(), CommError> {
     let kb = Keyboard::connect()?;
+    let frames = frame_provider::read_image(
+        &kb,
+        "/var/home/finley/Desktop/pacman_keyboard_animation.png",
+    );
 
-    return animate(&kb);
+    return animate(&kb, &frames);
 }
