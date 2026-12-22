@@ -105,7 +105,10 @@ fn animate(kb: &Keyboard, frames: &[CachedFrame]) -> Result<(), CommError> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let kb = Keyboard::connect()?;
-    let frames = FrameProvider::read_image(&kb, "/var/home/finley/Desktop/mushroom.png")?;
+    let frames = FrameProvider::read_image(
+        &kb,
+        "/var/home/finley/Projects/Git/keyboard_driver/assets/eye_keyboard_animation.png",
+    )?;
 
     animate(&kb, &frames)?;
 
