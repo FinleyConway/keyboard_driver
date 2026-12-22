@@ -57,7 +57,15 @@ impl Layout {
     pub fn row(&self, row: usize) -> &[Key] {
         self.keys.get(row).map(Vec::as_slice).unwrap_or(&[])
     }
-    
+
+    pub fn row_count(&self) -> usize {
+        self.keys.len()
+    }
+
+    pub fn col_count(&self) -> usize {
+        self.keys.iter().map(Vec::len).max().unwrap_or(0)
+    }
+
     pub fn led_order(&self) -> &[u8] {
         return &self.led_order;
     }
