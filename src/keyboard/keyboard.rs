@@ -1,10 +1,10 @@
-use super::Layout;
-use crate::rgb::Rgb;
+use super::layout::Layout;
+use super::live::{Frame, RestoreOnDrop, Tick};
 use crate::transport::{CommError, HidTransport, Packet};
 use crate::{LightSpec, LightingMode};
-use std::collections::HashMap;
+use std::ops::ControlFlow;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub struct Keyboard {
     transport: HidTransport,
@@ -17,10 +17,6 @@ impl Keyboard {
             transport: HidTransport::open()?,
             layout: Layout::new(),
         });
-    }
-
-    pub fn layout(&self) -> &Layout {
-        return &self.layout;
     }
 
     pub fn set_lighting(&self, spec: &LightSpec) -> Result<(), CommError> {
@@ -63,11 +59,39 @@ impl Keyboard {
         return Ok(());
     }
 
-    pub fn live_begin(&self) -> Result<(), CommError> {
-        return self.transport.live_begin();
-    }
+    pub fn live_lighting<F>(&self, restore: &LightSpec, mut next: F) -> Result<(), CommError>
+    where
+        F: FnMut(&mut Frame<'_>, Tick) -> ControlFlow<()>,
+    {
+        self.transport.live_begin()?;
 
-    pub fn live_frame(&self, colors: &HashMap<u8, Rgb>) -> Result<(), CommError> {
-        return self.transport.live_frame(&self.layout.led_order(), &colors);
+        let guard = RestoreOnDrop {
+            keyboard: self,
+            spec: restore,
+            armed: true,
+        };
+        let mut frame = Frame::new(&self.layout);
+        let start = Instant::now();
+        let mut index: u64 = 0;
+
+        let result = loop {
+            let tick = Tick {
+                index,
+                elapsed: start.elapsed(),
+            };
+
+            if next(&mut frame, tick).is_break() {
+                break Ok(());
+            }
+            if let Err(e) = self.transport.live_frame(&frame.encode()) {
+                break Err(e);
+            }
+
+            index += 1;
+        };
+
+        // a failed frame takes priority over a failed restore
+        let restored = guard.finish();
+        return result.and(restored);
     }
 }

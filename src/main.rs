@@ -6,7 +6,7 @@ mod transport;
 use accent_provider::AccentProvider;
 use keyboard::Keyboard;
 use rgb::Rgb;
-use std::collections::HashMap;
+use std::ops::ControlFlow::{Break, Continue};
 use transport::CommError;
 
 #[repr(u8)]
@@ -74,46 +74,31 @@ fn accent_sync() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn animate(kb: &Keyboard) -> Result<(), CommError> {
-    kb.live_begin()?;
-
-    let layout = kb.layout();
-
-    let mut keys = HashMap::new();
-
-    keys.insert(layout.get_key("1").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("Q").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("A").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("Z").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("S").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("3").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("E").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("D").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("C").unwrap().led(), Rgb::WHITE);
-
-    keys.insert(layout.get_key("5").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("T").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("G").unwrap().led(), Rgb::WHITE);
-    keys.insert(layout.get_key("B").unwrap().led(), Rgb::WHITE);
-
-    for _ in 0..1000 {
-        kb.live_frame(&keys)?;
-    }
-
-    return Ok(());
-}
-
-fn main() -> Result<(), CommError> {
-    let kb = Keyboard::connect()?;
-    let result = animate(&kb);
-
-    kb.set_lighting(&LightSpec {
+    let restore = &LightSpec {
         mode: LightingMode::Static,
         rgb: Rgb::new(255, 0, 0),
         colourful: false,
         brightness: 3,
         speed: 3,
         direction: 0,
+    };
+
+    kb.live_lighting(&restore, |frame, tick| {
+        if tick.index == 0 {
+            frame.set_at(0, 0, Rgb::RED);
+        }
+        if tick.index >= 100 {
+            Break(())
+        } else {
+            Continue(())
+        }
     })?;
 
-    return result;
+    return Ok(());
+}
+
+fn main() -> Result<(), CommError> {
+    let kb = Keyboard::connect()?;
+
+    return animate(&kb);
 }

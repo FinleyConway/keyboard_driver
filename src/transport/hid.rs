@@ -1,10 +1,7 @@
-use crate::rgb::Rgb;
-
 use super::comm_error::CommError;
 use super::driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
 use super::packet::Packet;
 use hidapi::{HidApi, HidDevice};
-use std::collections::HashMap;
 use std::thread;
 use std::time::Duration;
 
@@ -65,15 +62,7 @@ impl HidTransport {
         return Ok(());
     }
 
-    pub fn live_frame(&self, order: &[u8], colors: &HashMap<u8, Rgb>) -> Result<(), CommError> {
-        // 128 LED records of [led, r, g, b], zero padded
-        let mut data = [0u8; 512];
-
-        for (i, led) in order.iter().enumerate() {
-            let [r, g, b] = colors.get(led).copied().unwrap_or(Rgb::BLACK).to_bytes();
-            data[i * 4..i * 4 + 4].copy_from_slice(&[*led, r, g, b]);
-        }
-
+    pub fn live_frame(&self, data: &[u8; 512]) -> Result<(), CommError> {
         // announce 8 data pages
         self.live(&Packet::new_with(0x20, Some(8)), None)?;
 
@@ -92,7 +81,7 @@ impl HidTransport {
         return Ok(());
     }
 
-    pub fn live(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
+    fn live(&self, packet: &Packet, delay: Option<Duration>) -> Result<(), CommError> {
         self.send_packet(packet, delay)?;
 
         // source reference doesnt state why these sleep durations
