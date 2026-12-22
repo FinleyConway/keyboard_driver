@@ -6,6 +6,7 @@ use std::{env, fs, io};
 
 pub struct AccentProvider;
 
+#[allow(unused)]
 impl AccentProvider {
     const CONFIG_FILE: &'static str = "kdeglobals";
     const CONFIG_FILE_CHANGE: &'static str = "kdeglobals.lock";
