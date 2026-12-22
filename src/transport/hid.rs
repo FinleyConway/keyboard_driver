@@ -1,9 +1,13 @@
+use crate::rgb::Rgb;
+
 use super::comm_error::CommError;
 use super::driver_constants::{COMMAND_LENGTH, PRODUCT_ID, VENDOR_ID, WIRED_COMMAND_USAGE_PAGE};
 use super::packet::Packet;
 use hidapi::{HidApi, HidDevice};
+use std::collections::HashMap;
 use std::thread;
 use std::time::Duration;
+
 //
 // fn time_page() -> Packet {
 //     let mut packet = Packet::new();
@@ -74,6 +78,33 @@ impl HidTransport {
         // source reference doesnt state why these sleep durations
         // assuming to give usb transfer/firmware processing some time
         thread::sleep(Duration::from_millis(20));
+
+        return Ok(());
+    }
+
+    pub fn live_frame(&self, order: &[u8], colors: &HashMap<u8, Rgb>) -> Result<(), CommError> {
+        // 128 LED records of [led, r, g, b], zero padded
+        let mut data = [0u8; 512];
+
+        for (i, led) in order.iter().enumerate() {
+            let [r, g, b] = colors.get(led).copied().unwrap_or(Rgb::BLACK).to_bytes();
+            data[i * 4..i * 4 + 4].copy_from_slice(&[*led, r, g, b]);
+        }
+
+        // announce 8 data pages
+        self.live(&Packet::new_with(0x20, Some(8)), None)?;
+
+        for chunk in data.chunks_exact(COMMAND_LENGTH) {
+            let mut page = Packet::new();
+
+            page.write_bytes(0..COMMAND_LENGTH, chunk);
+            self.send_packet(&page, Some(Duration::from_millis(3)))?;
+        }
+
+        thread::sleep(Duration::from_millis(6));
+
+        // commit
+        self.live(&Packet::new_with(0x02, None), None)?;
 
         return Ok(());
     }

@@ -1,17 +1,26 @@
+use super::Layout;
+use crate::rgb::Rgb;
 use crate::transport::{CommError, HidTransport, Packet};
 use crate::{LightSpec, LightingMode};
+use std::collections::HashMap;
 use std::thread;
 use std::time::Duration;
 
 pub struct Keyboard {
     transport: HidTransport,
+    layout: Layout,
 }
 
 impl Keyboard {
     pub fn connect() -> Result<Self, CommError> {
         return Ok(Self {
             transport: HidTransport::open()?,
+            layout: Layout::new(),
         });
+    }
+
+    pub fn layout(&self) -> &Layout {
+        return &self.layout;
     }
 
     pub fn set_lighting(&self, spec: &LightSpec) -> Result<(), CommError> {
@@ -52,5 +61,13 @@ impl Keyboard {
             .confirm_packet(&Packet::new_with(0xF0, None))?;
 
         return Ok(());
+    }
+
+    pub fn live_begin(&self) -> Result<(), CommError> {
+        return self.transport.live_begin();
+    }
+
+    pub fn live_frame(&self, colors: &HashMap<u8, Rgb>) -> Result<(), CommError> {
+        return self.transport.live_frame(&self.layout.led_order(), &colors);
     }
 }
