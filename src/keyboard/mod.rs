@@ -1,6 +1,5 @@
-mod cell;
 mod key;
-mod key_rows;
+mod key_matrix;
 mod keyboard;
 mod layout;
 
